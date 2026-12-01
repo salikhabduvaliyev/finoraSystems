@@ -127,6 +127,22 @@ So'ng *Web* bo'limida **Reload**.
 
 Admin orqali yuklangan rasm va videolar serverdagi `media/` papkasida qoladi, `git pull` ularga tegmaydi.
 
+## O'z domenini ulash (finorasystems.uz)
+
+Asosiy manzil — `www.finorasystems.uz`, `finorasystems.uz` esa unga yo'naltiriladi. PythonAnywhere'da pullik tarif kerak.
+
+1. Domenni ro'yxatdan o'tkazing va PythonAnywhere tarifini oshiring.
+2. `~/finora/.env` da domenlar ro'yxati shunday bo'lsin:
+   `DJANGO_ALLOWED_HOSTS=www.finorasystems.uz,finorasystems.uz,finorasystems.pythonanywhere.com`
+3. *Web* bo'limida sayt nomini `www.finorasystems.uz` ga o'zgartiring va `webapp-XXXXXX.pythonanywhere.com`
+   manzilini nusxalang. **Force HTTPS** ni vaqtincha o'chiring, **Reload** bosing.
+4. Domen registratorida: `CNAME`, nomi `www`, qiymati `webapp-XXXXXX.pythonanywhere.com`.
+   `finorasystems.uz` ni `https://www.finorasystems.uz` ga yo'naltiring (redirect).
+5. DNS yangilangach, *Web → Security* da **Let's Encrypt** sertifikatini yoqing, so'ng **Force HTTPS** ni yoqing.
+
+3-qadamdan keyin eski `finorasystems.pythonanywhere.com` manzili ishlamay qolishi mumkin, shuning uchun uni domen
+tayyor bo'lgandagina bajaring. `deploy/pythonanywhere.sh` yangi domenni o'zi aniqlaydi.
+
 ## Ko'p tillik (UZ / EN / RU)
 
 | Til | Manzil | Misol |

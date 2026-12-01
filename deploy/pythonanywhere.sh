@@ -12,7 +12,8 @@ set -euo pipefail
 
 APP_DIR="$HOME/finora"
 VENV="$HOME/.virtualenvs/finora-venv"
-DOMAIN="$(echo "$USER" | tr '[:upper:]' '[:lower:]').pythonanywhere.com"
+DEFAULT_DOMAIN="$(echo "$USER" | tr '[:upper:]' '[:lower:]').pythonanywhere.com"
+DOMAIN="$DEFAULT_DOMAIN"   # o'z domeningiz ulangan bo'lsa, quyida API orqali aniqlanadi
 API="https://www.pythonanywhere.com/api/v0/user/$USER"
 
 step() { echo; echo "==> $*"; }
@@ -32,12 +33,17 @@ git diff --name-only --diff-filter=A HEAD origin/main | while read -r f; do
     rm "$f"
   fi
 done
-# API orqali to'g'ridan-to'g'ri yuklangan (kuzatiladigan) fayllar: git'dagi yangi versiya bilan bir xil
-# bo'lsa, HEAD holatiga qaytariladi — merge baribir aynan shu mazmunni qo'yadi.
-git diff --name-only | while read -r f; do
-  if git cat-file -e "origin/main:$f" 2>/dev/null && [ "$(git hash-object "$f")" = "$(git rev-parse "origin/main:$f")" ]; then
-    git checkout -q HEAD -- "$f"
-  fi
+# API orqali to'g'ridan-to'g'ri yuklangan (kuzatiladigan) fayllar: mazmuni HEAD dan keyingi biror
+# commit bilan bir xil bo'lsa (ya'ni GitHub'da bor), HEAD holatiga qaytariladi — merge yangisini qo'yadi.
+# GitHub'da yo'q o'zgarishlarga tegilmaydi.
+git diff --name-only --diff-filter=M | while read -r f; do
+  have="$(git hash-object "$f")"
+  for c in $(git rev-list HEAD..origin/main -- "$f"); do
+    if [ "$(git rev-parse -q --verify "$c:$f" || true)" = "$have" ]; then
+      git checkout -q HEAD -- "$f"
+      break
+    fi
+  done
 done
 git merge --ff-only -q origin/main || echo "   (git pull o'tkazib yuborildi — serverda farq qiladigan fayllar bor)"
 
@@ -102,14 +108,28 @@ EOF
 fi
 AUTH="Authorization: Token $API_TOKEN"
 
-# Eslatma: yo'q ilova uchun API 404 emas, 403 qaytaradi — shuning uchun ro'yxatdan tekshiramiz
-if ! curl -sf -H "$AUTH" "$API/webapps/" | grep -q "\"domain_name\": *\"$DOMAIN\""; then
+# Shu papkaga ulangan web ilovani topamiz. Nomi o'z domeningizga (masalan www.finorasystems.uz)
+# o'zgartirilgan bo'lsa ham o'sha ilova yangilanadi, ikkinchisi yaratilmaydi.
+if ! WEBAPPS="$(curl -sf -H "$AUTH" "$API/webapps/")"; then
+  echo "   API javob bermadi (token eskirgan bo'lishi mumkin). Web bo'limida Reload tugmasini bosing."
+  exit 1
+fi
+FOUND="$(printf '%s' "$WEBAPPS" | "$PY" "$APP_DIR/deploy/find_webapp.py" "$APP_DIR" "$DEFAULT_DOMAIN")"
+if [ -n "$FOUND" ]; then
+  DOMAIN="$FOUND"
+else
   curl -sf -H "$AUTH" -X POST "$API/webapps/" \
     -d "domain_name=$DOMAIN" -d "python_version=python${PYVER/./}" > /dev/null
   echo "   web ilova yaratildi: $DOMAIN"
 fi
+echo "   domen: $DOMAIN"
 curl -sf -H "$AUTH" -X PATCH "$API/webapps/$DOMAIN/" \
-  -d "virtualenv_path=$VENV" -d "source_directory=$APP_DIR" -d "force_https=true" > /dev/null
+  -d "virtualenv_path=$VENV" -d "source_directory=$APP_DIR" > /dev/null
+# HTTPS faqat standart manzilda avtomatik majburlanadi. O'z domeningizda avval sertifikat kerak,
+# shuning uchun u yerda Force HTTPS'ni sertifikatdan keyin Web bo'limida o'zingiz yoqasiz.
+if [ "$DOMAIN" = "$DEFAULT_DOMAIN" ]; then
+  curl -sf -H "$AUTH" -X PATCH "$API/webapps/$DOMAIN/" -d "force_https=true" > /dev/null
+fi
 
 WSGI="/var/www/${DOMAIN//./_}_wsgi.py"
 cat > "$WSGI" <<EOF
