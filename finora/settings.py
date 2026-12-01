@@ -121,6 +121,9 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'  # collectstatic shu yerga yig'adi (Pytho
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Telegram'ga hali yetib bormagan arizalar navbati (core/notify.py)
+TG_OUTBOX_DIR = os.environ.get('DJANGO_TG_OUTBOX') or BASE_DIR / 'tg_outbox'
+
 # Video yuklash uchun katta so'rovlar
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024

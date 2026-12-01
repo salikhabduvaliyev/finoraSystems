@@ -1,9 +1,10 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from modeltranslation.admin import TabbedTranslationAdmin, TranslationTabularInline
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.html import format_html
 
+from . import notify
 from .media import parse_video
 from .models import (Case, CaseImage, CaseVideo, Client, Industry, IndustryImage, IndustryVideo, Lead, MemberImage,
                      MemberVideo, Partner, Presentation, ServiceVideo,
@@ -51,8 +52,9 @@ class TrOrderedAdmin(TabbedTranslationAdmin, OrderedAdmin):
 
 @admin.register(Lead)
 class LeadAdmin(FsAdmin):
-    list_display = ('name', 'phone_link', 'service', 'source_label', 'lang', 'status', 'created_at')
+    list_display = ('name', 'phone_link', 'service', 'source_label', 'lang', 'status', 'tg_state', 'created_at')
     list_display_links = ('name',)
+    actions = ('resend_telegram',)
     list_editable = ('status',)
     list_filter = ('status', 'source', 'lang', 'created_at')
     search_fields = ('name', 'phone', 'service', 'message')
@@ -70,6 +72,26 @@ class LeadAdmin(FsAdmin):
     @admin.display(description='Manba')
     def source_label(self, obj):
         return obj.source_label
+
+    @admin.display(description='Telegram')
+    def tg_state(self, obj):
+        item = notify.status(obj.pk)
+        if not item:
+            return '—'
+        text = 'Xato — sozlamani tekshiring' if item.get('failed') else 'Navbatda'
+        return format_html("<span title='{}'>{}</span>", item.get('error') or '', text)
+
+    @admin.action(description='Telegramga qayta yuborish')
+    def resend_telegram(self, request, queryset):
+        leads = list(queryset[:10])
+        sent = sum(1 for lead in leads if notify.notify_lead(lead))
+        if sent:
+            self.message_user(request, f'Telegramga yuborildi: {sent} ta ariza.')
+        if sent < len(leads):
+            self.message_user(request, f'{len(leads) - sent} ta ariza hali yetib bormadi. Sababi "Telegram" ustunida; '
+                                       "aloqa xatosi bo'lsa, avtomatik qayta uriniladi.", messages.WARNING)
+        if queryset.count() > len(leads):
+            self.message_user(request, "Bir martada ko'pi bilan 10 ta ariza yuboriladi.", messages.WARNING)
 
     def has_add_permission(self, request):
         return False  # arizalar faqat saytdan keladi

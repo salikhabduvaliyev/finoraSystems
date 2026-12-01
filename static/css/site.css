@@ -348,3 +348,6 @@ html,body{overflow-x:clip}
   .fl.f2{top:-14px;right:6px}
   .dt span{font-size:10px}
 }
+
+/* Ariza yuborilgach: forma maydonlari 5 soniya yashirinadi, o'rnida "Rahmat" xabari turadi */
+form.sent{align-content:center}form.sent>:not(.fdone){display:none}

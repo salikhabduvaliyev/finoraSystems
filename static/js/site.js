@@ -170,7 +170,21 @@
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
           if (!res.ok) throw new Error(res.j.error || '');
-          form.innerHTML = '<div class="fdone"><b>' + esc(t('ok_title', 'Rahmat! Arizangiz qabul qilindi.')) + '</b><p>' + esc(t('ok_text', '1 ish kuni ichida siz bilan bog‘lanamiz.')) + '</p></div>';
+          // "Rahmat" xabari 5 soniya turadi, keyin bo'sh forma qaytadi
+          var done = document.createElement('div');
+          done.className = 'fdone';
+          done.setAttribute('role', 'status');
+          done.innerHTML = '<b>' + esc(t('ok_title', 'Rahmat! Arizangiz qabul qilindi.')) + '</b><p>' + esc(t('ok_text', '1 ish kuni ichida siz bilan bog‘lanamiz.')) + '</p>';
+          form.style.minHeight = form.offsetHeight + 'px'; // sahifa sakrab ketmasin
+          form.reset();
+          form.classList.add('sent');
+          form.appendChild(done);
+          setTimeout(function () {
+            done.remove();
+            form.classList.remove('sent');
+            form.style.minHeight = '';
+            btn.disabled = false; btn.textContent = label;
+          }, 5000);
         })
         .catch(function (err) {
           btn.disabled = false; btn.textContent = label;

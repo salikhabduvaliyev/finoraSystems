@@ -3,6 +3,7 @@
 db.sqlite3
 db.sqlite3-*
 staticfiles/
+tg_outbox/
 
 # Python
 __pycache__/

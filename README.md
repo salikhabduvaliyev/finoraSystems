@@ -143,6 +143,14 @@ Asosiy manzil — `www.finorasystems.uz`, `finorasystems.uz` esa unga yo'naltiri
 3-qadamdan keyin eski `finorasystems.pythonanywhere.com` manzili ishlamay qolishi mumkin, shuning uchun uni domen
 tayyor bo'lgandagina bajaring. `deploy/pythonanywhere.sh` yangi domenni o'zi aniqlaydi.
 
+## Telegram'ga ariza yetib bormasa
+
+Ariza har doim bazada saqlanadi. Telegram'ga yuborilmasa (masalan, PythonAnywhere proksisi `503` qaytarsa),
+`tg_outbox/` navbatiga tushadi va saytga keyingi tashriflarda 3 kungacha avtomatik qayta yuboriladi.
+
+- Admin → **Arizalar** → *Telegram* ustuni: "Navbatda" yoki "Xato" (ustiga borsangiz sababi chiqadi).
+- Qo'lda yuborish: arizalarni belgilang → *Telegramga qayta yuborish*.
+
 ## Ko'p tillik (UZ / EN / RU)
 
 | Til | Manzil | Misol |
